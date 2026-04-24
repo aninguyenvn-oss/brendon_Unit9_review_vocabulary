@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambulance Vocabulary Rescue</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(#bdefff, #f5fbff 55%, #dff5d8 55%);
+      color: #17324d;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      min-height: 100vh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .panel {
+      width: min(980px, 96vw);
+      background: rgba(255, 255, 255, 0.96);
+      border: 5px solid #ffcf5c;
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(34px, 5vw, 64px);
+      color: #e63946;
+    }
+
+    h2 {
+      margin: 8px 0 14px;
+      font-size: clamp(26px, 3vw, 42px);
+      color: #1d5f99;
+    }
+
+    p {
+      font-size: clamp(18px, 2vw, 25px);
+      line-height: 1.35;
+    }
+
+    button {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 24px;
+      font-size: clamp(18px, 2vw, 26px);
+      font-weight: 800;
+      cursor: pointer;
+      background: #2a9d8f;
+      color: white;
+      box-shadow: 0 6px 0 #1d6f67;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.2s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #1d6f67;
+    }
+
+    .small-button {
+      font-size: 18px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      box-shadow: 0 4px 0 #1d6f67;
+    }
+
+    .top-bar {
+      width: min(1180px, 97vw);
+      margin: 12px auto 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.92);
+      border: 4px solid #ffffff;
+      border-radius: 22px;
+      padding: 12px 16px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    }
+
+    .status-pill {
+      background: #fff3c4;
+      border: 3px solid #ffcf5c;
+      border-radius: 18px;
+      padding: 10px 14px;
+      font-size: clamp(18px, 2vw, 26px);
+      font-weight: 800;
+    }
+
+    .game-wrap {
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .game-wrap.active {
+      display: flex;
+    }
+
+    .road-area {
+      width: min(1180px, 97vw);
+      height: 270px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      border: 5px solid #ffffff;
+      background: linear-gradient(#9fe8ff 0 42%, #8fd36b 42% 58%, #4d4d4d 58% 88%, #8fd36b 88% 100%);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .cloud {
+      position: absolute;
+      top: 28px;
+      font-size: 42px;
+      opacity: 0.9;
+    }
+
+    .cloud.one {
+      left: 8%;
+    }
+
+    .cloud.two {
+      left: 36%;
+      top: 18px;
+    }
+
+    .cloud.three {
+      right: 13%;
+      top: 34px;
+    }
+
+    .hospital {
+      position: absolute;
+      right: 18px;
+      top: 62px;
+      font-size: 78px;
+      text-align: center;
+      z-index: 4;
+    }
+
+    .hospital-label {
+      position: absolute;
+      left: 50%;
+      top: -18px;
+      transform: translateX(-50%);
+      display: block;
+      min-width: 96px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #123;
+      background: #fff;
+      border: 3px solid #ffcf5c;
+      border-radius: 999px;
+      padding: 4px 10px;
+      white-space: nowrap;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .lane-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 72%;
+      height: 10px;
+      background: repeating-linear-gradient(90deg, #f8f8f8 0 45px, transparent 45px 82px);
+      opacity: 0.9;
+    }
+
+    .ambulance {
+      position: absolute;
+      left: 28px;
+      top: 142px;
+      font-size: 76px;
+      transition: left 0.8s ease;
+      transform: scaleX(-1);
+      filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.18));
+      z-index: 3;
+    }
+
+    .ambulance.breakdown {
+      animation: shake 0.16s linear infinite;
+    }
+
+    .cry {
+      position: absolute;
+      left: 88px;
+      top: 116px;
+      display: none;
+      font-size: 36px;
+      z-index: 4;
+    }
+
+    .cry.active {
+      display: block;
+      animation: bounce 0.5s ease infinite alternate;
+    }
+
+    .obstacle {
+      position: absolute;
+      top: 164px;
+      font-size: 42px;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+      z-index: 2;
+    }
+
+    .obstacle.cleared {
+      opacity: 0.25;
+      transform: scale(0.75);
+    }
+
+    .question-panel {
+      width: min(1180px, 97vw);
+      margin: 0 auto 20px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 5px solid #a8dadc;
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      text-align: center;
+    }
+
+    .question-type {
+      display: inline-block;
+      background: #e8f7ff;
+      color: #1d5f99;
+      border: 3px solid #7bc7ee;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .prompt {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(26px, 4vw, 44px);
+      font-weight: 900;
+      margin: 8px 0 16px;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(220px, 1fr));
+      gap: 14px;
+      width: min(840px, 100%);
+      margin: 0 auto;
+    }
+
+    .answer-button {
+      background: #457b9d;
+      box-shadow: 0 6px 0 #28516b;
+      min-height: 74px;
+    }
+
+    .answer-button.correct-flash {
+      background: #2a9d8f;
+      box-shadow: 0 6px 0 #1d6f67;
+    }
+
+    .answer-button.wrong-flash {
+      background: #e63946;
+      box-shadow: 0 6px 0 #9d1f28;
+    }
+
+    .timer-wrap {
+      width: min(780px, 92vw);
+      margin: 0 auto 12px;
+      background: #e5e5e5;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      height: 30px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2a9d8f, #ffcf5c, #e63946);
+      transition: width 1s linear;
+    }
+
+    .teacher-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .next-button {
+      background: #f4a261;
+      box-shadow: 0 6px 0 #a95d24;
+      display: none;
+    }
+
+    .next-button.active {
+      display: inline-block;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .fail-box {
+      width: min(620px, 94vw);
+      background: #ffffff;
+      border: 6px solid #e63946;
+      border-radius: 28px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .fail-title {
+      font-size: clamp(44px, 6vw, 76px);
+      color: #e63946;
+      font-weight: 900;
+      margin: 0 0 8px;
+    }
+
+    .win-scene {
+      font-size: clamp(72px, 12vw, 140px);
+      line-height: 1.05;
+      margin: 16px 0;
+    }
+
+    .word-bank {
+      font-size: 18px;
+      line-height: 1.4;
+      background: #eef9ff;
+      border: 3px solid #a8dadc;
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 16px;
+    }
+
+    @keyframes shake {
+      0% { transform: scaleX(-1) translateX(0) rotate(0deg); }
+      25% { transform: scaleX(-1) translateX(-5px) rotate(-3deg); }
+      50% { transform: scaleX(-1) translateX(3px) rotate(2deg); }
+      75% { transform: scaleX(-1) translateX(-3px) rotate(-2deg); }
+      100% { transform: scaleX(-1) translateX(0) rotate(0deg); }
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-8px); }
+    }
+
+    @media (max-width: 700px) {
+      .answers {
+        grid-template-columns: 1fr;
+      }
+
+      .road-area {
+        height: 235px;
+      }
+
+      .ambulance {
+        font-size: 60px;
+        top: 134px;
+      }
+
+      .hospital {
+        font-size: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section id="startScreen" class="screen active">
+    <div class="panel">
+      <h1>🚑 Ambulance Vocabulary Rescue</h1>
+      <p>Help the ambulance get back to the hospital. Answer each vocabulary question before the timer runs out.</p>
+      <p><strong>18 obstacles. 15 seconds each. One rescue mission.</strong></p>
+      <button id="startButton">Start Game</button>
+      <div class="word-bank">
+        <strong>Vocabulary:</strong> cold, cough, dizzy, earache, fever, headache, sick, sneeze, sore throat, stomachache, bandage, blood, broken arm, cast, germs, medicine, nurse, shot
+      </div>
+    </div>
+  </section>
+
+  <main id="gameScreen" class="game-wrap">
+    <div class="top-bar">
+      <div class="status-pill" id="scoreDisplay">Obstacle 1/18</div>
+      <div class="status-pill" id="timerDisplay">Time: 15</div>
+      <button id="muteButton" class="small-button">Sound: On</button>
+    </div>
+
+    <section class="road-area" aria-label="Ambulance road">
+      <div class="cloud one">☁️</div>
+      <div class="cloud two">☁️</div>
+      <div class="cloud three">☁️</div>
+      <div class="hospital">🏥<span class="hospital-label">Hospital</span></div>
+      <div class="lane-line"></div>
+      <div id="ambulance" class="ambulance">🚑</div>
+      <div id="cry" class="cry">😭</div>
+      <div id="obstacles"></div>
+    </section>
+
+    <section class="question-panel">
+      <div id="questionType" class="question-type">Question</div>
+      <div class="timer-wrap">
+        <div id="timerBar" class="timer-bar"></div>
+      </div>
+      <div id="prompt" class="prompt">Question text</div>
+      <div id="answers" class="answers"></div>
+      <div class="teacher-row">
+        <button id="nextButton" class="next-button">Next Question</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="failOverlay" class="overlay">
+    <div class="fail-box">
+      <div class="fail-title">You fail</div>
+      <p>The ambulance broke down. Try the same question again.</p>
+      <p style="font-size: 58px; margin: 8px 0;">🚑💥😭</p>
+      <button id="tryAgainButton">Try Again</button>
+    </div>
+  </div>
+
+  <section id="winScreen" class="screen">
+    <div class="panel">
+      <h1>You saved the patient!</h1>
+      <div class="win-scene">👨‍⚕️ 🧒🦵 🏥</div>
+      <p>The child is happy in the hospital bed, and the doctor is happy too.</p>
+      <button id="playAgainButton">Play Again</button>
+    </div>
+  </section>
+
+  <script>
+    const vocab = [
+      { word: "cold", icon: "🥶", definition: "You feel cold and may sneeze or cough." },
+      { word: "cough", icon: "😷", definition: "Air comes out of your mouth loudly." },
+      { word: "dizzy", icon: "😵", definition: "Your head feels like it is spinning." },
+      { word: "earache", icon: "👂", definition: "Your ear hurts." },
+      { word: "fever", icon: "🤒", definition: "Your body is very hot." },
+      { word: "headache", icon: "🤕", definition: "Your head hurts." },
+      { word: "sick", icon: "🤢", definition: "You do not feel well." },
+      { word: "sneeze", icon: "🤧", definition: "Air suddenly comes out of your nose." },
+      { word: "sore throat", icon: "😣", definition: "Your throat hurts." },
+      { word: "stomachache", icon: "🤰", definition: "Your stomach hurts." },
+      { word: "bandage", icon: "🩹", definition: "You put this on a small cut." },
+      { word: "blood", icon: "🩸", definition: "This red liquid is inside your body." },
+      { word: "broken arm", icon: "💪", definition: "Your arm bone is hurt and broken." },
+      { word: "cast", icon: "🦴", definition: "This hard cover helps a broken arm." },
+      { word: "germs", icon: "🦠", definition: "Tiny things that can make you sick." },
+      { word: "medicine", icon: "💊", definition: "You take this to feel better." },
+      { word: "nurse", icon: "🧑‍⚕️", definition: "This person helps sick people." },
+      { word: "shot", icon: "💉", definition: "Medicine goes into your arm with a needle." }
+    ];
+
+    const trueFalseBank = [
+      { word: "cold", trueText: "A cold can make you sneeze or cough.", falseText: "A cold means your arm is broken." },
+      { word: "cough", trueText: "A cough comes from your mouth.", falseText: "A cough means your ear hurts." },
+      { word: "dizzy", trueText: "Dizzy means your head feels like it is spinning.", falseText: "Dizzy means your stomach is full." },
+      { word: "earache", trueText: "An earache means your ear hurts.", falseText: "An earache means your leg hurts." },
+      { word: "fever", trueText: "A fever means your body is very hot.", falseText: "A fever means your body is made of ice." },
+      { word: "headache", trueText: "A headache means your head hurts.", falseText: "A headache means your foot hurts." },
+      { word: "sick", trueText: "Sick means you do not feel well.", falseText: "Sick means you are very hungry." },
+      { word: "sneeze", trueText: "When you sneeze, air comes out of your nose.", falseText: "When you sneeze, you put on a cast." },
+      { word: "sore throat", trueText: "A sore throat means your throat hurts.", falseText: "A sore throat means your hand hurts." },
+      { word: "stomachache", trueText: "A stomachache means your stomach hurts.", falseText: "A stomachache means your hair hurts." },
+      { word: "bandage", trueText: "A bandage can cover a small cut.", falseText: "A bandage is food for sick people." },
+      { word: "blood", trueText: "Blood is a red liquid in your body.", falseText: "Blood is a white hat for doctors." },
+      { word: "broken arm", trueText: "A broken arm means your arm bone is hurt.", falseText: "A broken arm means you have a cough." },
+      { word: "cast", trueText: "A cast helps a broken arm.", falseText: "A cast is a kind of sneeze." },
+      { word: "germs", trueText: "Germs can make people sick.", falseText: "Germs are big hospital beds." },
+      { word: "medicine", trueText: "Medicine can help you feel better.", falseText: "Medicine is a road obstacle." },
+      { word: "nurse", trueText: "A nurse helps sick people.", falseText: "A nurse drives every ambulance." },
+      { word: "shot", trueText: "A shot uses a needle.", falseText: "A shot is a kind of bandage." }
+    ];
+
+    const startScreen = document.getElementById("startScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const winScreen = document.getElementById("winScreen");
+    const startButton = document.getElementById("startButton");
+    const playAgainButton = document.getElementById("playAgainButton");
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerBar = document.getElementById("timerBar");
+    const questionType = document.getElementById("questionType");
+    const promptEl = document.getElementById("prompt");
+    const answersEl = document.getElementById("answers");
+    const nextButton = document.getElementById("nextButton");
+    const ambulance = document.getElementById("ambulance");
+    const cry = document.getElementById("cry");
+    const obstaclesEl = document.getElementById("obstacles");
+    const failOverlay = document.getElementById("failOverlay");
+    const tryAgainButton = document.getElementById("tryAgainButton");
+    const muteButton = document.getElementById("muteButton");
+
+    let questions = [];
+    let currentIndex = 0;
+    let currentQuestion = null;
+    let timeLeft = 15;
+    let timer = null;
+    let acceptingAnswers = false;
+    let lane = 0; // 0 = bottom, 1 = top
+    let muted = false;
+    let audioCtx = null;
+    let backgroundInterval = null;
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function choice(array) {
+      return array[Math.floor(Math.random() * array.length)];
+    }
+
+    function setupAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function beep(freq, duration, type = "sine", volume = 0.08) {
+      if (muted || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = volume;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function soundCorrect() {
+      beep(660, 0.13);
+      setTimeout(() => beep(880, 0.15), 120);
+    }
+
+    function soundWrong() {
+      beep(160, 0.28, "sawtooth", 0.06);
+    }
+
+    function soundWin() {
+      [523, 659, 784, 1046].forEach((freq, i) => {
+        setTimeout(() => beep(freq, 0.18), i * 150);
+      });
+    }
+
+    function startBackgroundMusic() {
+      stopBackgroundMusic();
+      if (muted) return;
+      const notes = [262, 330, 392, 330];
+      let i = 0;
+      backgroundInterval = setInterval(() => {
+        beep(notes[i % notes.length], 0.16, "triangle", 0.025);
+        i++;
+      }, 700);
+    }
+
+    function stopBackgroundMusic() {
+      if (backgroundInterval) {
+        clearInterval(backgroundInterval);
+        backgroundInterval = null;
+      }
+    }
+
+    function makeMultipleChoice(item) {
+      const distractors = shuffle(vocab.filter(v => v.word !== item.word)).slice(0, 3).map(v => v.word);
+      return {
+        type: "Multiple Choice",
+        prompt: item.definition,
+        options: shuffle([item.word, ...distractors]),
+        answer: item.word
+      };
+    }
+
+    function makeTrueFalse(item) {
+      const bankItem = trueFalseBank.find(q => q.word === item.word);
+      const isTrue = Math.random() > 0.5;
+      return {
+        type: "True or False",
+        prompt: isTrue ? bankItem.trueText : bankItem.falseText,
+        options: ["True", "False"],
+        answer: isTrue ? "True" : "False"
+      };
+    }
+
+    function makeCardClick(item) {
+      const distractors = shuffle(vocab.filter(v => v.word !== item.word)).slice(0, 3).map(v => `${v.icon} ${v.word}`);
+      return {
+        type: "Click the Correct Card",
+        prompt: `Click: ${item.definition}`,
+        options: shuffle([`${item.icon} ${item.word}`, ...distractors]),
+        answer: `${item.icon} ${item.word}`
+      };
+    }
+
+    function buildQuestions() {
+      const shuffledWords = shuffle(vocab);
+      return shuffledWords.map(item => {
+        const type = choice(["mc", "tf", "card"]);
+        if (type === "mc") return makeMultipleChoice(item);
+        if (type === "tf") return makeTrueFalse(item);
+        return makeCardClick(item);
+      });
+    }
+
+    function drawObstacles() {
+      obstaclesEl.innerHTML = "";
+      const total = questions.length;
+      for (let i = 0; i < total; i++) {
+        const obs = document.createElement("div");
+        obs.className = "obstacle";
+        obs.textContent = i % 2 === 0 ? "🚧" : "⚠️";
+        const leftPercent = 10 + (i * 76 / (total - 1));
+        obs.style.left = `${leftPercent}%`;
+        obs.dataset.index = i;
+        obstaclesEl.appendChild(obs);
+      }
+    }
+
+    function updateAmbulancePosition() {
+      const total = questions.length;
+      const maxLeft = 82;
+      const minLeft = 2.5;
+      const progress = total <= 1 ? 0 : currentIndex / total;
+      ambulance.style.left = `${minLeft + progress * maxLeft}%`;
+      ambulance.style.top = lane === 0 ? "142px" : "100px";
+      cry.style.left = `calc(${minLeft + progress * maxLeft}% + 62px)`;
+      cry.style.top = lane === 0 ? "116px" : "74px";
+    }
+
+    function updateObstacleState() {
+      document.querySelectorAll(".obstacle").forEach(obs => {
+        const index = Number(obs.dataset.index);
+        obs.classList.toggle("cleared", index < currentIndex);
+      });
+    }
+
+    function startGame() {
+      lane = 0;
+      setupAudio();
+      questions = buildQuestions();
+      currentIndex = 0;
+      currentQuestion = null;
+      startScreen.classList.remove("active");
+      winScreen.classList.remove("active");
+      gameScreen.classList.add("active");
+      ambulance.classList.remove("breakdown");
+      cry.classList.remove("active");
+      drawObstacles();
+      updateAmbulancePosition();
+      updateObstacleState();
+      startBackgroundMusic();
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timer);
+      nextButton.classList.remove("active");
+      acceptingAnswers = true;
+      currentQuestion = questions[currentIndex];
+      scoreDisplay.textContent = `Obstacle ${currentIndex + 1}/18`;
+      questionType.textContent = currentQuestion.type;
+      promptEl.textContent = currentQuestion.prompt;
+      answersEl.innerHTML = "";
+      currentQuestion.options.forEach(option => {
+        const button = document.createElement("button");
+        button.className = "answer-button";
+        button.textContent = option;
+        button.addEventListener("click", () => checkAnswer(option, button));
+        answersEl.appendChild(button);
+      });
+      startTimer();
+    }
+
+    function startTimer() {
+      timeLeft = 15;
+      timerDisplay.textContent = `Time: ${timeLeft}`;
+      timerBar.style.width = "100%";
+      timer = setInterval(() => {
+        timeLeft--;
+        timerDisplay.textContent = `Time: ${timeLeft}`;
+        timerBar.style.width = `${(timeLeft / 15) * 100}%`;
+        if (timeLeft <= 0) {
+          failQuestion();
+        }
+      }, 1000);
+    }
+
+    function stopQuestionTimer() {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    function checkAnswer(option, button) {
+      if (!acceptingAnswers) return;
+      if (option === currentQuestion.answer) {
+        acceptingAnswers = false;
+        stopQuestionTimer();
+        soundCorrect();
+        button.classList.add("correct-flash");
+        Array.from(answersEl.children).forEach(child => child.disabled = true);
+        nextButton.classList.add("active");
+      } else {
+        button.classList.add("wrong-flash");
+        setTimeout(() => button.classList.remove("wrong-flash"), 300);
+        failQuestion();
+      }
+    }
+
+    function failQuestion() {
+      if (!acceptingAnswers) return;
+      acceptingAnswers = false;
+      stopQuestionTimer();
+      soundWrong();
+      ambulance.classList.add("breakdown");
+      cry.classList.add("active");
+      failOverlay.classList.add("active");
+    }
+
+    function retryQuestion() {
+      failOverlay.classList.remove("active");
+      ambulance.classList.remove("breakdown");
+      cry.classList.remove("active");
+      loadQuestion();
+    }
+
+    function goNext() {
+      currentIndex++;
+      updateAmbulancePosition();
+      updateObstacleState();
+      if (currentIndex >= questions.length) {
+        finishGame();
+      } else {
+        loadQuestion();
+      }
+    }
+
+    function finishGame() {
+      stopQuestionTimer();
+      stopBackgroundMusic();
+      soundWin();
+      gameScreen.classList.remove("active");
+      winScreen.classList.add("active");
+    }
+
+    startButton.addEventListener("click", startGame);
+
+    // Keyboard control for lane switching
+    document.addEventListener("keydown", (e) => {
+      if (!gameScreen.classList.contains("active")) return;
+      if (e.key === "ArrowUp") {
+        lane = 1;
+        updateAmbulancePosition();
+      }
+      if (e.key === "ArrowDown") {
+        lane = 0;
+        updateAmbulancePosition();
+      }
+    });
+    playAgainButton.addEventListener("click", startGame);
+    tryAgainButton.addEventListener("click", retryQuestion);
+    nextButton.addEventListener("click", goNext);
+
+    muteButton.addEventListener("click", () => {
+      muted = !muted;
+      muteButton.textContent = muted ? "Sound: Off" : "Sound: On";
+      if (muted) {
+        stopBackgroundMusic();
+      } else {
+        setupAudio();
+        startBackgroundMusic();
+      }
+    });
+  </script>
+</body>
+</html>
